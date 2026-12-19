@@ -1,0 +1,5 @@
+<resources>
+    <string name="quill_service_name">Quill — ovoz bilan yozish</string>
+    <string name="quill_summary">Matn maydonini tanlaganingizda suzuvchi mikrofon ko‘rinadi.</string>
+    <string name="quill_desc">Matn maydoniga teging. Gapirish uchun suzuvchi mikrofonni bosing. Tugatish uchun uni yana bosing.\n\nQuill faol maydonni aniqlaydi, kursor atrofidagi matnni o‘qiydi va aytganlaringizni shu joyga yozadi. Boshqa maydonga o‘tsangiz, yozish to‘xtaydi.\n\nOvoz va matn telefonda qayta ishlanadi. Quill yozuvlar tarixini saqlamaydi.</string>
+</resources>
