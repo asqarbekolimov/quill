@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Quill",
+    "slug": "quill",
+    "icon": "./quill-icon.png",
+    "version": "0.1.3",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./quill-icon.png",
+        "backgroundColor": "#5124ED"
+      },
+      "package": "uz.quill.voice",
+      "versionCode": 4,
+      "allowBackup": false,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"],
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "./withQuill.js"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "quill",
+  "license": "GPL-3.0-or-later",
+  "version": "0.1.3",
+  "main": "index.ts",
+  "dependencies": {
+    "expo": "~58.1.4",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android --app-id uz.quill.voice.local",
+    "local": "pwsh -NoProfile -File scripts/metro.ps1",
+    "local:android": "pwsh -NoProfile -File scripts/local.ps1",
+    "check": "tsc --noEmit",
+    "native": "pwsh -NoProfile -File scripts/native.ps1",
+    "apk": "pwsh -NoProfile -File scripts/apk.ps1",
+    "verify": "pwsh -NoProfile -File scripts/verify.ps1",
+    "source": "pwsh -NoProfile -File scripts/source.ps1"
+  },
+  "private": true
+}
