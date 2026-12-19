@@ -1,0 +1,85 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install dependencies and check TypeScript
+        run: |
+          npm.cmd ci
+          if ($LASTEXITCODE) { throw 'npm ci failed' }
+          npm.cmd run check
+      - name: Install Android and Rust tools
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" "platforms;android-36" "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+          rustup toolchain install 1.97.0 --profile minimal --target aarch64-linux-android
+      - name: Compile TinyASR
+        run: npm.cmd run native
+      - name: Prepare signing key for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE: ${{ secrets.QUILL_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.QUILL_STORE_PASSWORD }}
+        run: |
+          if (!$env:KEYSTORE -or !$env:STORE_PASSWORD) { throw 'Configure the release signing secrets described in README.md' }
+          if ($env:GITHUB_REF_NAME -ne ('v' + (Get-Content app.json -Raw | ConvertFrom-Json).expo.version)) { throw 'Tag must match app.json' }
+          New-Item .tools -ItemType Directory -Force | Out-Null
+          [IO.File]::WriteAllBytes("$PWD/.tools/quill.p12", [Convert]::FromBase64String($env:KEYSTORE))
+          Set-Content .tools/password $env:STORE_PASSWORD -NoNewline -Encoding ascii
+      - name: Build standalone APK
+        run: npm.cmd run apk
+      - name: Verify APK and package source
+        run: |
+          npm.cmd run verify
+          if ($LASTEXITCODE) { throw 'Verification failed' }
+          npm.cmd run source
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quill-android
+          path: |
+            dist/Quill.apk
+            dist/Quill-source.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: quill-android
+      - name: Publish verified APK and corresponding source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Quill.apk Quill-source.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
