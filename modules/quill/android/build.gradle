@@ -1,0 +1,8 @@
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+group = 'uz.quill'
+version = '0.1.0'
+android {
+  namespace 'uz.quill'
+  defaultConfig { minSdk 33 }
+}
