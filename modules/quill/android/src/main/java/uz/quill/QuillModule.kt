@@ -11,6 +11,9 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
+internal const val POLICY_VERSION=1
+internal fun Context.acceptedPolicy() = getSharedPreferences("quill",0).getInt("policy",0)==POLICY_VERSION
+
 class Models(val ctx:Context) {
     val dir=File(ctx.noBackupFilesDir,"speech").apply { mkdirs() }
     val prefs=ctx.getSharedPreferences("quill",0)
@@ -66,12 +69,57 @@ class QuillModule:Module(){
     private val models by lazy { Models(context) }
     override fun definition()=ModuleDefinition{
         Name("Quill")
+        Function("preferences"){
+            val system=context.resources.configuration.locales[0].language
+            val savedStep = models.prefs.getInt("setupStep", 2).coerceIn(2, 5)
+            val step = when {
+                context.acceptedPolicy() -> savedStep
+                models.prefs.contains("policy") -> 1
+                else -> 0
+            }
+            mapOf("locale" to models.prefs.getString("uiLocale",if(system in listOf("ru","en"))system else "uz"),
+                "step" to step,
+                "accepted" to context.acceptedPolicy(),"version" to POLICY_VERSION)
+        }
+        Function("setLocale"){lang:String->
+            require(lang in listOf("uz","ru","en"))
+            models.prefs.edit().putString("uiLocale",lang).apply()
+        }
+        Function("acceptPolicy"){version:Int->
+            version==POLICY_VERSION && models.prefs.edit().putInt("policy",version).commit()
+        }
+        Function("saveSetupStep"){step:Int->
+            require(context.acceptedPolicy() && step in 2..5)
+            // Completion is permanent, including after a policy update.
+            if (models.prefs.getInt("setupStep", 2) == 5) {
+                true
+            } else {
+                models.prefs.edit().putInt("setupStep", step).commit()
+            }
+        }
+        Function("languageNames"){lang:String,codes:List<String>->
+            val locale=java.util.Locale.forLanguageTag(lang)
+            val variants=mapOf("sr_latn" to "sr-Latn","no-Bokmål" to "nb","no-Nynorsk" to "nn")
+            codes.associateWith { code ->
+                val tag=variants[code]?:code
+                val name=java.util.Locale.forLanguageTag(tag).getDisplayName(locale)
+                val suffix=tag.substringAfter('-', "")
+                val display=if(suffix.length>4) java.util.Locale.forLanguageTag(tag.substringBefore('-')).getDisplayName(locale)+" ("+suffix+")" else name
+                display.replaceFirstChar { it.titlecase(locale) }
+            }
+        }
         Function("status"){
             val active=Settings.Secure.getString(context.contentResolver,Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
             mapOf("active" to active.contains(context.packageName+"/uz.quill.Dictation"),
                 "selected" to models.prefs.getString("lang","auto"),
                 "installed" to models.installed().keys.toList(),
                 "files" to models.dir.list().orEmpty().toList())
+        }
+        Function("openGuidedSettings"){locale:String->
+            val activity=requireNotNull(appContext.currentActivity)
+            activity.startActivity(Intent(activity, GuideActivity::class.java)
+                .putExtra("locale", locale)
+                .putExtra("openSettings", true))
         }
         Function("settings"){
             context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

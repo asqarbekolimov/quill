@@ -20,7 +20,7 @@ $env:QUILL_STORE=$key
 $env:QUILL_PASS=Get-Content $secret -Raw
 Push-Location android
 try{
-    & .\gradlew.bat :app:assembleRelease --max-workers=3 --no-daemon '-Pandroid.enableMinifyInReleaseBuilds=false'
+    & .\gradlew.bat :app:assembleRelease --max-workers=3 --no-daemon
     if ($LASTEXITCODE) {throw 'Android build failed'}
 } finally {
     Pop-Location

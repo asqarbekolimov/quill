@@ -5,7 +5,7 @@ module.exports = (config) =>
       for (const [key, value] of Object.entries({
         'android.minSdkVersion': '33',
         reactNativeArchitectures: 'arm64-v8a',
-        'android.enableMinifyInReleaseBuilds': 'false',
+        'android.enableMinifyInReleaseBuilds': 'true',
       })) {
         c.modResults = c.modResults.filter((x) => x.key !== key)
         c.modResults.push({ type: 'property', key, value })

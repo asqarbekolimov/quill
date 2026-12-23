@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react'
+import { SpeechLabel } from '../../components/speech-label'
+import { useTranslation } from 'react-i18next'
+import { localeNames, type Locale } from '../../i18n'
+import { useState, useEffect, useMemo } from 'react'
 import { StatusBar } from 'expo-status-bar'
 import {
   Image,
@@ -21,10 +24,19 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, type Glyph } from '../../components/icon'
 import { Signal } from './signal'
 import { native } from '../../../modules/quill'
-import { packs, lang, findPacks } from '../../languages'
+import { packs, languageNames, packName, packDetail, findPacks } from '../../languages'
 
 const audio = Permissions.PERMISSIONS.RECORD_AUDIO
-export function Home() {
+export function Home({
+  showPrivacy,
+  showLanguage,
+}: {
+  showPrivacy: () => void
+  showLanguage: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const labels = useMemo(() => languageNames(i18n.language), [i18n.language])
+  const lang = (code: string) => (code === 'auto' ? t('auto') : (labels[code] ?? code))
   const [state, setState] = useState(() => native.status())
   const [mic, setMic] = useState(false),
     [busy, setBusy] = useState(''),
@@ -55,10 +67,7 @@ export function Home() {
     try {
       await native.install(id)
     } catch {
-      Alert.alert(
-        'Yuklab bo‘lmadi',
-        'Internet va telefon xotirasini tekshirib, qayta urinib ko‘ring.',
-      )
+      Alert.alert(t('downloadFailed'), t('retry'))
     } finally {
       setBusy('')
       refresh()
@@ -70,14 +79,10 @@ export function Home() {
     refresh()
   }
   function access() {
-    Alert.alert(
-      'Boshqa ilovalarda ovoz bilan yozish',
-      'Quill matn maydonini aniqlash va suzuvchi mikrofonni ko‘rsatish uchun Maxsus imkoniyatlar xizmatidan foydalanadi. Mikrofonni bosganingizda Quill kursor atrofidagi matnni o‘qiydi va aytganlaringizni shu joyga yozadi.\n\nOvoz va matn telefonda qayta ishlanadi. Quill yozuvlar tarixini saqlamaydi.\n\nSozlamalarda “Quill — ovoz bilan yozish” xizmatini yoqing.',
-      [
-        { text: 'Bekor qilish', style: 'cancel' },
-        { text: 'Roziman', onPress: () => native.settings() },
-      ],
-    )
+    Alert.alert(t('accessTitle'), t('accessBody'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('agree'), onPress: () => native.openGuidedSettings(i18n.language) },
+    ])
   }
 
   const [picker, setPicker] = useState(false)
@@ -131,14 +136,16 @@ export function Home() {
           {detail !== '' && <Text style={{ color: muted, fontSize: 14 }}>{detail}</Text>}
         </View>
         {active && <Icon name="check" color={ok} size={16} />}
-        <Text style={{ color: active ? ok : accent, fontWeight: '600', fontSize: 14 }}>
+        <Text
+          style={{ color: active ? ok : accent, fontWeight: '600', fontSize: 14, flexShrink: 1 }}
+        >
           {action}
         </Text>
         {!library && <Icon name="next" color={muted} size={16} />}
       </Pressable>
     )
   }
-  const matches = library ? findPacks(query) : []
+  const matches = library ? findPacks(query, labels) : []
   const separator = <View style={{ height: 1, backgroundColor: line, marginLeft: 62 }} />
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
@@ -146,7 +153,7 @@ export function Home() {
       <View style={[s.header, { backgroundColor: bg }]}>
         {library ? (
           <Pressable
-            accessibilityLabel="Orqaga"
+            accessibilityLabel={t('back')}
             accessibilityRole="button"
             style={s.touch}
             onPress={() => openLibrary(false)}
@@ -170,12 +177,12 @@ export function Home() {
             letterSpacing: -1,
           }}
         >
-          {library ? 'Til paketlari' : 'Quill'}
+          {library ? t('packs') : 'Quill'}
         </Text>
         {!library && (
           <Pressable accessibilityRole="button" onPress={() => openLibrary(true)} style={s.touch}>
             <Icon name="globe" color={accent} size={19} />
-            <Text style={[s.bold, { color: accent }]}>Tillar</Text>
+            <Text style={[s.bold, { color: accent }]}>{t('languages')}</Text>
           </Pressable>
         )}
       </View>
@@ -195,18 +202,18 @@ export function Home() {
                 />
                 <Text style={{ color: '#f4f1ff', fontWeight: '600', fontSize: 14 }}>
                   {ready
-                    ? 'Ovoz bilan yozishga tayyor'
+                    ? t('ready')
                     : !mic
-                      ? 'Mikrofonga ruxsat bering'
+                      ? t('needMic')
                       : !state.active
-                        ? 'Suzuvchi mikrofonni yoqing'
-                        : 'Til paketini yuklab oling'}
+                        ? t('needBubble')
+                        : t('needPack')}
                 </Text>
               </View>
-              <Text style={{ color: '#dddafa', fontSize: 14, marginTop: 23 }}>Gapirish tili</Text>
+              <Text style={{ color: '#dddafa', fontSize: 14, marginTop: 23 }}>{t('speech')}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Gapirish tilini tanlash"
+                accessibilityLabel={t('selectSpeech')}
                 onPress={() => (state.installed.length ? setPicker(true) : openLibrary(true))}
                 style={[s.inline, { minHeight: 48, alignSelf: 'flex-start', maxWidth: '85%' }]}
               >
@@ -219,16 +226,16 @@ export function Home() {
                     flexShrink: 1,
                   }}
                 >
-                  {state.installed.length ? lang(state.selected) : 'Til tanlang'}
+                  {state.installed.length ? lang(state.selected) : t('choose')}
                 </Text>
                 <Icon name="down" color="white" />
               </Pressable>
             </View>
             <View style={s.section}>
-              <Text style={[s.title, { color: ink }]}>Ovoz bilan yozing</Text>
+              <Text style={[s.title, { color: ink }]}>{t('tryIt')}</Text>
               {draft.length > 0 && (
                 <Pressable accessibilityRole="button" style={s.touch} onPress={() => write('')}>
-                  <Text style={{ color: accent }}>Tozalash</Text>
+                  <Text style={{ color: accent }}>{t('clear')}</Text>
                 </Pressable>
               )}
             </View>
@@ -240,7 +247,7 @@ export function Home() {
             >
               <TextInput
                 multiline
-                accessibilityLabel="Ovozli yozuv uchun sinov maydoni"
+                accessibilityLabel={t('test')}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 value={draft}
@@ -248,46 +255,54 @@ export function Home() {
                 selectionColor={accent}
                 placeholderTextColor={muted}
                 style={[s.input, { minHeight: 94, textAlignVertical: 'top', color: ink }]}
-                placeholder="Avval shu yerga teging. Keyin mikrofonni bosib gapiring."
+                placeholder={t('hint')}
               />
               <View style={[s.inline, { paddingHorizontal: 16, paddingBottom: 14 }]}>
                 <Icon name="lock" size={15} color={muted} />
-                <Text style={{ color: muted, fontSize: 13, flexShrink: 1 }}>
-                  Ovozingiz telefonda qayta ishlanadi
-                </Text>
+                <Text style={{ color: muted, fontSize: 13, flexShrink: 1 }}>{t('local')}</Text>
               </View>
             </View>
             <View style={s.section}>
-              <Text style={[s.title, { color: ink }]}>Sozlamalar</Text>
+              <Text style={[s.title, { color: ink }]}>{t('settings')}</Text>
             </View>
             <View style={[s.panel, { backgroundColor: card }]}>
               {row(
                 'mic',
-                'Mikrofon',
-                'Ovozingizni yozib oladi',
-                mic ? 'Ruxsat bor' : 'Ruxsat berish',
+                t('mic'),
+                t('record'),
+                mic ? t('allowed') : t('allow'),
                 () => (mic ? Linking.openSettings() : permission()),
                 mic,
               )}
               {separator}
               {row(
                 'bubble',
-                'Suzuvchi mikrofon',
-                'Matn maydonida ko‘rinadi',
-                state.active ? 'Yoqilgan' : 'Yoqish',
+                t('bubble'),
+                t('appears'),
+                state.active ? t('enabled') : t('enable'),
                 () => (state.active ? native.settings() : access()),
                 state.active,
               )}
               {separator}
               {row(
                 'download',
-                'Til paketlari',
-                'Internetsiz ishlaydi',
+                t('packs'),
+                t('offline'),
                 busy
                   ? percent + '%'
-                  : packs.filter((p) => state.files.includes(p.id)).length + ' ta',
+                  : packs.filter((p) => state.files.includes(p.id)).length.toString(),
                 () => openLibrary(true),
               )}
+              {separator}
+              {row(
+                'globe',
+                t('appLanguage'),
+                '',
+                localeNames[i18n.language as Locale],
+                showLanguage,
+              )}
+              {separator}
+              {row('lock', t('privacy'), '', '', showPrivacy)}
             </View>
           </>
         ) : (
@@ -297,19 +312,18 @@ export function Home() {
             >
               <Icon name="search" color={muted} />
               <TextInput
-                accessibilityLabel="Tilni qidirish"
+                accessibilityLabel={t('search')}
                 style={{ color: ink, flex: 1, minHeight: 54, fontSize: 16 }}
                 value={query}
                 onChangeText={search}
                 placeholderTextColor={muted}
-                placeholder="Til nomi yoki kodi"
+                placeholder={t('query')}
               />
             </View>
             <Text style={{ color: muted, lineHeight: 21, marginVertical: 16, fontSize: 14 }}>
-              Yuklangan tillar internetsiz ishlaydi. Bitta paket bir nechta tilni o‘z ichiga olishi
-              mumkin.
+              {t('details')}
             </Text>
-            {matches.length === 0 && <Text style={[s.bold, { color: ink }]}>Til topilmadi</Text>}
+            {matches.length === 0 && <Text style={[s.bold, { color: ink }]}>{t('empty')}</Text>}
             <View style={[s.panel, { backgroundColor: card }]}>
               {matches.map((p, i) => {
                 const has = state.files.includes(p.id)
@@ -318,20 +332,20 @@ export function Home() {
                     {i > 0 && separator}
                     {row(
                       has ? 'check' : 'download',
-                      p.id === 'uz.tzf' ? 'O‘zbek tili' : p.name,
-                      p.mb + ' MB  ·  ' + p.langs.join(', '),
-                      busy === p.id ? percent + '%' : has ? 'Olib tashlash' : 'Yuklash',
+                      packName(p, labels),
+                      packDetail(p, labels),
+                      busy === p.id ? percent + '%' : has ? t('remove') : t('download'),
                       () =>
                         has
-                          ? Alert.alert('Paket olib tashlansinmi?', p.name, [
-                              { text: 'Bekor qilish' },
+                          ? Alert.alert(t('confirm'), packName(p, labels), [
+                              { text: t('cancel') },
                               {
-                                text: 'Olib tashlash',
+                                text: t('remove'),
                                 onPress: () =>
                                   native
                                     .remove(p.id)
                                     .then(refresh)
-                                    .catch(() => Alert.alert('Xatolik')),
+                                    .catch(() => Alert.alert(t('error'))),
                               },
                             ])
                           : install(p.id),
@@ -353,7 +367,7 @@ export function Home() {
       >
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable
-            accessibilityLabel="Yopish"
+            accessibilityLabel={t('close')}
             style={[StyleSheet.absoluteFill, { backgroundColor: '#03041688' }]}
             onPress={() => setPicker(false)}
           />
@@ -368,9 +382,9 @@ export function Home() {
             }}
           >
             <View style={s.inline}>
-              <Text style={[s.title, { color: ink, flex: 1 }]}>Gapirish tili</Text>
+              <Text style={[s.title, { color: ink, flex: 1 }]}>{t('speech')}</Text>
               <Pressable
-                accessibilityLabel="Yopish"
+                accessibilityLabel={t('close')}
                 style={s.touch}
                 onPress={() => setPicker(false)}
               >
@@ -393,14 +407,14 @@ export function Home() {
                     { backgroundColor: state.selected === code ? tint : card, borderRadius: 15 },
                   ]}
                 >
-                  <Text style={[s.bold, { color: ink, flex: 1 }]}>{lang(code)}</Text>
+                  <SpeechLabel label={lang(code)} color={ink} />
                   {state.selected === code && <Icon name="check" color={accent} />}
                 </Pressable>
               ))}
             </ScrollView>
             <Pressable style={s.touch} onPress={() => openLibrary(true)}>
               <Icon name="download" color={accent} size={18} />
-              <Text style={[s.bold, { color: accent }]}>Til qo‘shish</Text>
+              <Text style={[s.bold, { color: accent }]}>{t('add')}</Text>
             </Pressable>
           </View>
         </View>

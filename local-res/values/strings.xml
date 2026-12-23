@@ -1,4 +1,3 @@
 <resources>
-    <string name="app_name">Quill Local</string>
-    <string name="quill_service_name">Quill Local — sinov xizmati</string>
+    <string name="app_name">Quill</string>
 </resources>

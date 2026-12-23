@@ -18,6 +18,11 @@ import android.graphics.drawable.RippleDrawable
 import java.util.concurrent.Executors
 
 class Dictation:AccessibilityService(){
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        GuideActivity.onAccessConnected(this)
+    }
+
     private val ui=Handler(Looper.getMainLooper())
     private val worker=Executors.newSingleThreadExecutor()
     private val wm by lazy {getSystemService(WindowManager::class.java)}
@@ -36,11 +41,19 @@ class Dictation:AccessibilityService(){
     private var uncertain=false
     private var cursor=-1
     private var copyText=""
+    private fun message(id:Int):String {
+        val lang=models.prefs.getString("uiLocale",null) ?: return getString(id)
+        val config=android.content.res.Configuration(resources.configuration)
+        config.setLocale(java.util.Locale.forLanguageTag(lang))
+        return createConfigurationContext(config).getString(id)
+    }
+    private fun setupComplete()=acceptedPolicy() && models.prefs.getInt("setupStep",2)==5
     private fun dp(v:Int)=(resources.displayMetrics.density*v).toInt()
     override fun onCreateInputMethod():InputMethod=object:InputMethod(this){
         override fun onStartInput(info:EditorInfo,restarting:Boolean){
 
             cancel()
+            if(!setupComplete())return
             val kind=info.inputType and InputType.TYPE_MASK_CLASS
             val variant=info.inputType and InputType.TYPE_MASK_VARIATION
             if(kind!=InputType.TYPE_CLASS_TEXT || variant in listOf(128,144,224) || info.packageName==null){
@@ -54,6 +67,7 @@ class Dictation:AccessibilityService(){
         override fun onFinishInput(){cancel()}
     }
     override fun onAccessibilityEvent(event:AccessibilityEvent){
+        if(!setupComplete())return
         val next=event.packageName?.toString()?:return
         when(event.eventType){
             AccessibilityEvent.TYPE_VIEW_FOCUSED->{
@@ -191,7 +205,7 @@ class Dictation:AccessibilityService(){
         }
     }
     private fun paintButton(){
-        mic.contentDescription=when{finishing->"Yakunlanmoqda";listening->"Ovoz yozishni to‘xtatish";else->"Ovoz bilan yozish"}
+        mic.contentDescription=when{finishing->message(R.string.quill_finish);listening->message(R.string.quill_stop);else->message(R.string.quill_start)}
         mic.setImageResource(when{finishing->android.R.drawable.ic_popup_sync; listening->R.drawable.quill_stop;else->R.drawable.quill_mic})
         val surface=GradientDrawable(GradientDrawable.Orientation.TL_BR,when{
             listening->intArrayOf(0xfff36072.toInt(),0xffba1f44.toInt())
@@ -213,8 +227,9 @@ class Dictation:AccessibilityService(){
     }
     private fun toast(message:String)=Toast.makeText(this,message,Toast.LENGTH_SHORT).show()
     private fun start(){
-        if(models.installed().isEmpty()){toast("Avval Quill’da til paketini yuklab oling");return}
-        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){toast("Quill’ga mikrofondan foydalanishga ruxsat bering");return}
+        if(!setupComplete()){cancel();return}
+        if(models.installed().isEmpty()){toast(message(R.string.quill_pack));return}
+        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){toast(message(R.string.quill_permit));return}
         val token=++epoch
         draft="";placed="";copyText="";cursor=-1
         fallback=false;uncertain=false;listening=true;label.visibility=View.GONE;paintButton()
@@ -238,13 +253,13 @@ class Dictation:AccessibilityService(){
                     }
                 }finally{rec.release()}
                 if(token==epoch)engine.finish()
-            }catch(e:Throwable){failure="Ovoz olinmadi. Mikrofon va til paketini tekshiring."}
+            }catch(e:Throwable){failure=message(R.string.quill_failure)}
             finally{
                 engine.release()
                 ui.post{
                     if(token==epoch){
                         listening=false;finishing=false;paintButton()
-                        if(failure!=null)toast(failure!!) else if(draft.isBlank())toast("Nutq aniqlanmadi. Qayta urinib ko‘ring.")
+                        if(failure!=null)toast(failure!!) else if(draft.isBlank())toast(message(R.string.quill_silent))
                         if(draft.isNotBlank())update(draft,true)
                         draft="";placed=""
                     }
@@ -301,7 +316,7 @@ class Dictation:AccessibilityService(){
                 }
             }
             copyText=text
-            label.text="Nusxalash  ·  "+text.take(95)
+            label.text=message(R.string.quill_copy)+"  ·  "+text.take(95)
         }
     }
 }

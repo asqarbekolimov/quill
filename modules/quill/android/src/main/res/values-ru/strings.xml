@@ -1,0 +1,13 @@
+<resources>
+    <string name="quill_service_name">Quill — голосовой ввод</string>
+    <string name="quill_summary">Плавающий микрофон в полях ввода.</string>
+    <string name="quill_desc">Служба специальных возможностей Quill находит активное поле и показывает плавающий микрофон. При диктовке она читает текст рядом с курсором, чтобы вставлять и обновлять слова. Quill обрабатывает звук и текст на телефоне и не передаёт их на сервер.</string>
+    <string name="quill_finish">Завершение</string>
+    <string name="quill_stop">Остановить запись</string>
+    <string name="quill_start">Начать диктовку</string>
+    <string name="quill_pack">Сначала скачайте языковой пакет в Quill</string>
+    <string name="quill_permit">Разрешите Quill доступ к микрофону</string>
+    <string name="quill_failure">Не удалось записать речь. Проверьте микрофон и языковой пакет.</string>
+    <string name="quill_silent">Речь не распознана. Повторите попытку.</string>
+    <string name="quill_copy">Копировать</string>
+</resources>

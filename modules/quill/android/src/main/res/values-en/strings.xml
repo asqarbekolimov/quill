@@ -1,0 +1,13 @@
+<resources>
+    <string name="quill_service_name">Quill — voice typing</string>
+    <string name="quill_summary">Show a floating microphone in text fields.</string>
+    <string name="quill_desc">Quill uses Accessibility to find the active text field and show a floating microphone. During dictation it reads text around the cursor to insert and update your words. Quill processes speech and text on your phone and does not send them to a server.</string>
+    <string name="quill_finish">Finishing</string>
+    <string name="quill_stop">Stop recording</string>
+    <string name="quill_start">Start dictation</string>
+    <string name="quill_pack">Download a language pack in Quill first</string>
+    <string name="quill_permit">Allow microphone access for Quill</string>
+    <string name="quill_failure">Could not record. Check the microphone and language pack.</string>
+    <string name="quill_silent">No speech detected. Try again.</string>
+    <string name="quill_copy">Copy</string>
+</resources>

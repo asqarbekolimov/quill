@@ -10,14 +10,14 @@
 
 Quill turns speech into text in compatible Android apps while you keep your usual keyboard. Tap the floating microphone, speak, and watch the transcript appear at the cursor. Tap again to stop.
 
-The standalone APK runs without a computer or development server. Download your language packs once, then dictate offline. The current interface is in Uzbek.
+The standalone APK runs without a computer or development server. Download your language packs once, then dictate offline. Choose Uzbek, English or Russian before reviewing the [privacy policy](docs/privacy-policy/index.html). Accept it to continue or decline to exit. Setup then walks you through microphone access, Android Accessibility and a suggested offline speech model. You can defer any of these last three steps. You can review it again in Settings and change the interface language independently of the spoken language.
 
 [Get started](#get-started) · [Privacy](#privacy-and-permissions) · [Build an APK](#build-a-standalone-apk) · [Development](#local-development)
 
 ## Get started
 
 1. Install a signed Quill APK on an ARM64 phone running Android 13 or later. To build one yourself, follow the [build instructions](#build-a-standalone-apk).
-2. Open **Tillar** (Languages) and download a language pack. The first download also installs the voice activity and language detection models.
+2. On first launch, review the privacy policy in your preferred language. Open **Tillar** (Languages) and download a language pack. The first download also installs the voice activity and language detection models.
 3. Grant **Mikrofon** (Microphone) access. Tap **Suzuvchi mikrofon** (Floating microphone) and review the disclosure. To allow typing across apps, enable **Quill — ovoz bilan yozish** in Android's Accessibility settings.
 4. Choose a language under **Gapirish tili** (Spoken language) or select **Avtomatik** (Automatic). For short phrases or a specific writing system, choose the language manually.
 5. Tap the text field under **Ovoz bilan yozing** to try dictation. When the keyboard opens, tap the floating microphone to start and tap it again to finish. Drag the button up or down to reposition it.
@@ -82,9 +82,13 @@ For [GitHub Releases](https://github.com/asqarbekolimov/quill/releases), configu
 
 Keep the same release key across updates. Increment the Android version code and set the version in `app.json` and the npm manifests. Push a tag matching the Expo version prefixed with `v`. A successful tag build publishes the APK and source archive. Missing signing secrets stop the tag build.
 
+### Translations and policy updates
+
+Edit the three dictionaries in `src/i18n/`. Run `node scripts/privacy-page.cjs` to regenerate the static privacy page. Publish the HTML at a public HTTPS URL before using that URL in Play Console. Increment `POLICY_VERSION` in QuillModule.kt when a revised policy needs renewed consent. Android service descriptions follow the system locale.
+
 ## Local development
 
-Quill uses Expo SDK 58, React Native and a custom Kotlin module. Expo Go does not include the native module. For live UI changes, use **Quill Local**, a separate debug app with its own permissions and language packs.
+Quill uses Expo SDK 58, React Native and a custom Kotlin module. Expo Go does not include the native module. For live UI changes, use the **Quill** debug build (package ID `uz.asqarbekdev.quill.local`), a separate debug app with its own permissions and language packs.
 
 After installing the build prerequisites and dependencies, connect one Android device with USB debugging enabled. Start Metro in one terminal and leave it running.
 

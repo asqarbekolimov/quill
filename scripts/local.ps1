@@ -19,4 +19,4 @@ if ((Invoke-RestMethod http://127.0.0.1:8097/status) -ne 'packager-status:runnin
 }
 adb reverse tcp:8097 tcp:8097
 adb install --no-incremental -r android/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -W -n uz.quill.voice.local/uz.quill.voice.MainActivity
+adb shell am start -W -n uz.asqarbekdev.quill.local/uz.asqarbekdev.quill.MainActivity

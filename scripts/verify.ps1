@@ -6,7 +6,7 @@ $tools=Join-Path $env:ANDROID_HOME 'build-tools/37.0.0'
 if ($LASTEXITCODE) {throw 'Invalid APK signature'}
 $info=& "$tools/aapt.exe" dump badging $apk
 $info | Select-String '^package:|^sdkVersion|^targetSdkVersion|^native-code|uses-permission:'
-foreach ($required in @('uz.quill.voice',"sdkVersion:'33'",'arm64-v8a','android.permission.RECORD_AUDIO')){
+foreach ($required in @("package: name='uz.asqarbekdev.quill'","sdkVersion:'33'",'arm64-v8a','android.permission.RECORD_AUDIO')){
  if (!($info -match ([regex]::Escape($required)))){throw "Missing $required"}
 }
 if ($info -match 'SYSTEM_ALERT_WINDOW|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE'){throw 'Unnecessary permissions'}

@@ -3,7 +3,7 @@
     "name": "Quill",
     "slug": "quill",
     "icon": "./quill-icon.png",
-    "version": "0.1.3",
+    "version": "0.1.16",
     "platforms": [
       "android"
     ],
@@ -12,8 +12,8 @@
         "foregroundImage": "./quill-icon.png",
         "backgroundColor": "#5124ED"
       },
-      "package": "uz.quill.voice",
-      "versionCode": 4,
+      "package": "uz.asqarbekdev.quill",
+      "versionCode": 17,
       "allowBackup": false,
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"],
       "permissions": [
